@@ -185,6 +185,9 @@ export function detect(f: Frame, region?: Box, manualBar?: Box): Sight {
     d[i] < 161 &&
     Math.abs(d[i] - d[i + 1]) < 23 &&
     Math.abs(d[i] - d[i + 2]) < 25;
+  const compressed = R > 0 && R < 100;
+  const border = (i: number) =>
+    white(i) || (compressed && d[i] > 156 && d[i + 1] > 229 && d[i + 2] > 226);
   let barScore = 0;
   function bar(
     x: number,
@@ -205,9 +208,9 @@ export function detect(f: Frame, region?: Box, manualBar?: Box): Sight {
         filled++;
       } else if (gray(i)) empty++;
       if (
-        white(get(u, y + height)) ||
-        white(get(u, y + height - 1)) ||
-        white(get(u, y + height + 1))
+        border(get(u, y + height)) ||
+        border(get(u, y + height - 1)) ||
+        border(get(u, y + height + 1))
       )
         framed++;
     }
@@ -227,9 +230,9 @@ export function detect(f: Frame, region?: Box, manualBar?: Box): Sight {
     for (let y = 1; y < h - 6; y++)
       for (let x = 2; x < w - 68; x++) {
         const i = get(x, y);
-        if (!white(i) || white(i - 4)) continue;
+        if (!border(i) || border(i - 4)) continue;
         let n = 1;
-        while (x + n < w && white(i + 4 * n)) n++;
+        while (x + n < w && border(i + 4 * n)) n++;
         if (n >= 72 && n <= 500) {
           for (let ht = Math.round(n * 0.09); ht <= n * 0.15; ht++) {
             if (y + ht >= h) break;
@@ -244,7 +247,28 @@ export function detect(f: Frame, region?: Box, manualBar?: Box): Sight {
                 )
               )
                 icon++;
+            if (compressed && icon < 2 && n < 128) {
+              // Compression can merge the left end of the top border with the emblem.
+              let colored = 0;
+              for (let k = 1; k <= 10; k++)
+                for (const offset of [0.22, 0.78]) {
+                  if (cyan(get(x - n * k * 0.01, y + ht * offset))) colored++;
+                }
+              if (colored >= 5) icon = 2;
+            }
             if (icon >= 2) bar(x + 2, y, n - 4, ht);
+            // A compressed upper edge can be fragmented. Check the intact lower edge too.
+            if (compressed && n < 128 && y >= ht) {
+              let top = 0,
+                emblem = 0;
+              for (let k = 1; k < 20; k++)
+                if (border(get(x + (n * k) / 20, y - ht))) top++;
+              for (let k = 1; k <= 10; k++)
+                for (const offset of [0.22, 0.78]) {
+                  if (cyan(get(x - n * k * 0.01, y - ht * offset))) emblem++;
+                }
+              if (top >= 14 && emblem >= 5) bar(x + 2, y - ht, n - 4, ht);
+            }
           }
         }
         x += n - 1;

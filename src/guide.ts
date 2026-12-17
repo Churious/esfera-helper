@@ -211,3 +211,32 @@ export class Tracker {
     return this.last;
   }
 }
+
+// Search only local neighborhoods and accept a crop after the same layout
+// checks as the normal detector. Keep using the established slots near the end.
+export function smallLayout(marks: Mark[], w: number, h: number, lock?: Lock) {
+  if (lock && lock.layout.unit < 1.4) {
+    const hits = marks.filter((m) => identify(lock.layout, [m]).length);
+    if (hits.length) return { roi: lock.roi, targets: hits };
+  }
+  if (marks.length < 5) return;
+  for (const p of marks) {
+    const group = marks.filter(
+      (m) => m.x >= p.x - 2 && m.x - p.x < 115 && Math.abs(m.y - p.y) < 52,
+    );
+    if (group.length < 5 || group.length > 11) continue;
+    const layout = fit(group);
+    if (!layout || layout.unit > 1.4) continue;
+    const x = Math.max(0, Math.floor(layout.origin.x - layout.unit * 125)),
+      y = Math.max(0, Math.floor(layout.origin.y - layout.unit * 12));
+    return {
+      roi: {
+        x,
+        y,
+        w: Math.min(w - x, Math.ceil(layout.origin.x + layout.unit * 115 - x)),
+        h: Math.min(h - y, Math.ceil(layout.unit * 82)),
+      },
+      targets: group.filter((m) => identify(layout, [m]).length),
+    };
+  }
+}

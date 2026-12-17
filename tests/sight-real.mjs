@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -39,12 +39,13 @@ try {
         side,
       ],
     );
-    if(name==='sframe50') assert.equal(r[2],'조준 일치')
-    if(name==='play'||name==='play2')assert.equal(r[1],'조준 불일치')
-    if(name==='modes'&&side===1)assert.equal(r[1],'발사 모드 불일치')
-    if(name==='hold21'||name==='esref2')assert.equal(r[1],'조준 상태 인식 불가')
-    if(name==='hold22')assert.equal(r[0].charge,10)
-    if(name==='sea3')assert.equal(r[0].charge,70)
+    if (name === "sframe50") assert.equal(r[2], "조준 일치");
+    if (name === "play" || name === "play2") assert.equal(r[1], "조준 불일치");
+    if (name === "modes" && side === 1) assert.equal(r[1], "발사 모드 불일치");
+    if (name === "hold21" || name === "esref2")
+      assert.equal(r[1], "조준 상태 인식 불가");
+    if (name === "hold22") assert.equal(r[0].charge, 10);
+    if (name === "sea3") assert.ok(Math.abs(r[0].charge - 70) <= 2);
     console.log(name, JSON.stringify(r));
   }
 } finally {

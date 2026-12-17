@@ -29,9 +29,16 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { analyze, pixels, type Box, type Point, type Mark } from "./cv";
+import {
+  tinyGates,
+  analyze,
+  pixels,
+  type Box,
+  type Point,
+  type Mark,
+} from "./cv";
 import { Dial } from "./Dial";
-import { Tracker, identify, ticks, type Reading } from "./guide";
+import { smallLayout, Tracker, identify, ticks, type Reading } from "./guide";
 import { detect, compare, unknown, Stabilizer, type Sight } from "./sight";
 import "./style.css";
 
@@ -350,6 +357,32 @@ function App() {
         cfg.threshold,
       );
 
+      const raw = detect(
+        f,
+        cfg.aim && pixels(cfg.aim, W, H),
+        cfg.gauge && pixels(cfg.gauge, W, H),
+      );
+      if (
+        video &&
+        !cfg.map &&
+        !override.targets &&
+        ((raw.fan && raw.fan.w < 118) ||
+          (track.lock && track.lock.layout.unit < 1.4))
+      ) {
+        const tiny = smallLayout(
+          tinyGates(f, track.lock?.roi ?? all),
+          W,
+          H,
+          track.lock,
+        );
+        if (
+          tiny &&
+          (!track.lock ||
+            tiny.targets.length >= result.targets.length ||
+            track.lock.layout.unit < 1.4)
+        )
+          Object.assign(result, tiny);
+      }
       const targets = override.targets ?? result.targets,
         player = override.player ?? result.player;
       const reading: Reading = track.read(targets, result.roi, W, H, live);
@@ -357,11 +390,6 @@ function App() {
         full || (!reading.pattern && !debug && !cfg.map)
           ? all
           : result.roi || all;
-      const raw = detect(
-        f,
-        cfg.aim && pixels(cfg.aim, W, H),
-        cfg.gauge && pixels(cfg.gauge, W, H),
-      );
       const sight = live ? smooth.read(raw) : raw;
       if (debug && mask) {
         for (let i = 0; i < result.mask.length; i++) {

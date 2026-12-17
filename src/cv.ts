@@ -267,3 +267,61 @@ export function gauge(f: Frame, b: Box) {
   }
   return filled ? Math.round((filled / b.w) * 100) : undefined;
 }
+
+// Chroma subsampling on a low-resolution shared tab can reduce a gate to
+// a few brown pixels. Require an isolated warm core on a dark background.
+export function tinyGates(f: Frame, box: Box) {
+  const { width: w, height: h, data: d } = f,
+    points: Mark[] = [];
+  const warm = (i: number) =>
+    d[i] >= 80 &&
+    d[i] < 200 &&
+    d[i + 1] < 135 &&
+    d[i] - d[i + 1] >= 12 &&
+    d[i] - d[i + 2] >= 24;
+  for (let y = Math.max(4, box.y); y < Math.min(h - 4, box.y + box.h); y++)
+    for (let x = Math.max(4, box.x); x < Math.min(w - 4, box.x + box.w); x++) {
+      const i = (x + y * w) * 4;
+      if (!warm(i) || d[i] < 97) continue;
+      let dark = 0;
+      for (const delta of [
+        -4,
+        4,
+        -4 * w,
+        4 * w,
+        3 * w + 3,
+        3 * w - 3,
+        -3 * w - 3,
+        -3 * w + 3,
+      ]) {
+        const j = i + delta * 4;
+        if (d[j] < 64 && d[j + 1] < 74 && d[j + 2] < 95) dark++;
+      }
+      if (dark < 7) continue;
+      let n = 0,
+        sx = 0,
+        sy = 0;
+      for (let a = -2; a <= 2; a++)
+        for (let b = -2; b <= 2; b++) {
+          if (warm(i + 4 * (a + b * w))) {
+            n++;
+            sx += a;
+            sy += b;
+          }
+        }
+      if (
+        n < 3 ||
+        n > 17 ||
+        points.some((p) => Math.hypot(p.x - x, p.y - y) < 5)
+      )
+        continue;
+      points.push({
+        x: x + sx / n + 0.5,
+        y: y + sy / n + 0.5,
+        size: 3,
+        score: 62,
+      });
+      if (points.length > 96) return [];
+    }
+  return points;
+}
