@@ -21,6 +21,7 @@ export function analyze(
   player?: Mark;
   cannon?: Point;
   mask: Uint8Array;
+  red: Mark[];
   candidates: number;
 } {
   const mask = new Uint8Array(w * h),
@@ -219,6 +220,7 @@ export function analyze(
     player,
     cannon,
     mask,
+    red,
     candidates: Math.max(groups[1].length, targets.length),
   };
 }

@@ -130,6 +130,7 @@ export type Reading = {
   ids: number[];
   held?: boolean;
   lost?: boolean;
+  unassigned?: Mark[];
 };
 export class Tracker {
   lock?: Lock;
@@ -175,6 +176,8 @@ export class Tracker {
     w: number,
     h: number,
     live: boolean,
+    anchored?: Layout,
+    showUnknown = false,
   ): Reading {
     this.crop(w, h);
     let layout = this.lock?.layout;
@@ -182,16 +185,29 @@ export class Tracker {
       !layout ||
       identify(layout, marks).length < Math.max(1, marks.length - 1)
     ) {
-      const found = fit(marks);
+      const found = anchored ?? fit(marks);
       if (found && roi) {
         layout = found;
         this.lock = { layout, roi, w, h };
-      } else if (marks.length >= 5) {
+      } else if (!layout && marks.length >= 5 && !showUnknown) {
         this.clear();
         return { ids: [], lost: true };
       }
     }
-    if (!layout) return { ids: [] };
+    if (!layout) {
+      if (!showUnknown || !marks.length) {
+        this.clear();
+        return { ids: [] };
+      }
+      const key = "?" + marks.length;
+      if (this.pending !== key) {
+        this.pending = key;
+        this.frames = 0;
+      }
+      if (live && ++this.frames < 3)
+        return { ...(this.last ?? { ids: [] }), held: true };
+      return (this.last = { ids: [], unassigned: marks });
+    }
     const ids = identify(layout, marks);
     if (!live) return { pattern: layout.pattern, ids };
     const key = layout.pattern + ids.join(",");

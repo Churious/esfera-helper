@@ -55,6 +55,7 @@ try {
     const result = await page.evaluate(
       async (src) => {
         const { analyze } = await import("/src/cv.ts");
+        const { sparseMap } = await import("/src/sparse.ts");
         const { fit, identify } = await import("/src/guide.ts");
         const img = new Image();
         img.src = src;
@@ -64,8 +65,13 @@ try {
         c.height = img.height;
         const ctx = c.getContext("2d");
         ctx.drawImage(img, 0, 0);
-        const { targets } = analyze(ctx.getImageData(0, 0, c.width, c.height));
-        const layout = fit(targets);
+        const frame = ctx.getImageData(0, 0, c.width, c.height);
+        const raw = analyze(frame);
+        const sparse = !fit(raw.targets)
+          ? sparseMap(frame, raw.red)
+          : undefined;
+        const targets = sparse?.targets ?? raw.targets;
+        const layout = sparse?.layout ?? fit(targets);
         return [
           targets.map((p) => [p.x, p.y]),
           layout?.pattern,
@@ -84,7 +90,7 @@ try {
       hits += matched;
       displayed += ids?.length ?? 0;
       assert.equal(matched, labels[name].length);
-      assert.equal(pattern ?? null, labels[name].length === 10 ? "B" : null);
+      assert.equal(pattern ?? null, labels[name].length > 0 ? "B" : null);
       await page
         .locator("input[type=file]")
         .setInputFiles(join(process.argv[2], name + ".png"));

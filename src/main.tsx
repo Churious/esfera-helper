@@ -1,3 +1,4 @@
+import { sparseMap } from "./sparse";
 import { captureMessage, detach } from "./capture";
 import { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -38,7 +39,14 @@ import {
   type Mark,
 } from "./cv";
 import { Dial } from "./Dial";
-import { smallLayout, Tracker, identify, ticks, type Reading } from "./guide";
+import {
+  fit,
+  smallLayout,
+  Tracker,
+  identify,
+  ticks,
+  type Reading,
+} from "./guide";
 import { detect, compare, unknown, Stabilizer, type Sight } from "./sight";
 import "./style.css";
 
@@ -383,11 +391,30 @@ function App() {
         )
           Object.assign(result, tiny);
       }
+      const sparse =
+        !track.lock && !cfg.map && !override.targets && !fit(result.targets)
+          ? sparseMap(f, result.red)
+          : undefined;
+      if (sparse)
+        Object.assign(result, {
+          roi: sparse.roi,
+          targets: sparse.targets,
+          player: undefined,
+          cannon: undefined,
+        });
       const targets = override.targets ?? result.targets,
         player = override.player ?? result.player;
-      const reading: Reading = track.read(targets, result.roi, W, H, live);
+      const reading: Reading = track.read(
+        targets,
+        result.roi,
+        W,
+        H,
+        live,
+        sparse?.layout,
+        !!(sparse || cfg.map || override.targets),
+      );
       const box =
-        full || (!reading.pattern && !debug && !cfg.map)
+        full || (!reading.pattern && !reading.unassigned && !debug && !cfg.map)
           ? all
           : result.roi || all;
       const sight = live ? smooth.read(raw) : raw;
@@ -527,9 +554,11 @@ function App() {
       : reading?.held
         ? unknown
         : compare(sight, tick, !!pattern && focus != null && !tick);
-  const targets = (data?.targets ?? []).filter(
-    (p) => debug || (!!pattern && ids.includes(slot(p))),
-  );
+  const targets =
+    reading?.unassigned ??
+    (data?.targets ?? []).filter(
+      (p) => debug || (!!pattern && ids.includes(slot(p))),
+    );
   function pos(p: Point) {
     return box
       ? {
@@ -842,7 +871,8 @@ function App() {
               <div className="row">
                 남은 차원 문{" "}
                 <strong className="count">
-                  {pattern ? ids.length : "—"} <em>/ 10</em>
+                  {pattern ? ids.length : (reading?.unassigned?.length ?? "—")}{" "}
+                  <em>/ 10</em>
                 </strong>
                 <span className="grow" />
                 <small>
@@ -934,7 +964,9 @@ function App() {
                   : idle
                     ? "공유를 시작하거나 스크린샷을 열어 주세요."
                     : !pattern
-                      ? "미니맵을 펼쳐 주세요. 처음에는 문이 5개 이상 보여야 배치를 찾을 수 있습니다."
+                      ? reading?.unassigned
+                        ? "문 위치는 보이지만 배치를 구분할 수 없어 눈금을 표시하지 않습니다."
+                        : "미니맵을 펼치고 위·아래와 오른쪽 테두리가 보이도록 해 주세요."
                       : !tick
                         ? "참고 눈금이 다른 위치입니다. 에르다 3칸 이상이면 S 직선 조준선을 문 중앙에 맞추세요."
                         : verdict === "발사 모드 불일치"
