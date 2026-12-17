@@ -1,0 +1,17 @@
+name: 개선 제안
+description: 더 편리하게 사용할 방법을 제안해주세요.
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: 어떤 상황에서 무엇이 불편했나요?
+      description: 계정 정보와 게임 화면 원본은 첨부하지 마세요.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: 어떤 개선이 도움이 될까요?
+      description: 직접 플레이를 보조하는 기능만 다룹니다.
+    validations:
+      required: true

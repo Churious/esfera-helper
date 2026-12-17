@@ -1,0 +1,20 @@
+name: 오류 신고
+description: 화면 공유, 인식, 표시 문제를 알려주세요.
+body:
+  - type: markdown
+    attributes:
+      value: 공개 글입니다. 게임 화면 원본, 계정 정보, 캐릭터명, 채팅이나 개인정보를 올리지 마세요. 보안 문제는 SECURITY.md를 확인하세요.
+  - type: textarea
+    id: environment
+    attributes:
+      label: 사용 환경
+      description: OS, 브라우저 버전, 해상도, UI 배율, 창 모드 여부와 입력 방식을 알려주세요.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 순서와 실제 결과
+      description: 예상했던 동작도 함께 적어주세요.
+    validations:
+      required: true

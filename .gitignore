@@ -1,0 +1,11 @@
+.repo/
+node_modules/
+dist/
+*.local
+test-results/
+.env*
+*.pem
+*.key
+coverage/
+playwright-report/
+fixtures-private/
